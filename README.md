@@ -1,227 +1,40 @@
-<div align="center">
+Summary
 
-  <img src="https://github.com/user-attachments/assets/1f3df5b3-2d5c-416c-a17d-5b5da61423dd" alt="nRFBOX Banner" width="100%"/>
+The Deauther menu item fails to send deauth frames because attack_running remains false when the menu is first selected.
 
-  <br/>
-  <br/>
+Root Cause
 
-  <p align="center">
-    <a href="https://github.com/cifertech/nrfbox"><img src="https://img.shields.io/static/v1?label=cifertech&message=nrfbox&color=00bcd4&logo=github"/></a>
-    <a href="https://github.com/cifertech/nrfbox"><img src="https://img.shields.io/github/stars/cifertech/nrfbox?style=social"/></a>
-    <a href="https://github.com/cifertech/nrfbox"><img src="https://img.shields.io/github/forks/cifertech/nrfbox?style=social"/></a>
-    <img src="https://img.shields.io/github/downloads/cifertech/nrfbox/total?color=00bcd4&label=downloads&logo=github"/>
-    <img src="https://img.shields.io/badge/nRF24-5GHz%20%2B%202.4GHz-00bcd4"/>
-    <img src="https://img.shields.io/badge/license-MIT-00bcd4"/>
-  </p>
+The deautherLoop() function (line 839) only executes its deauth frame-sending logic when both conditions are true:
 
-  <p align="center">
-    <a href="https://twitter.com/techcifer"><img src="https://img.shields.io/badge/Twitter-00bcd4?logo=x&logoColor=black"/></a>
-    <a href="https://www.instagram.com/cifertech/"><img src="https://img.shields.io/badge/Instagram-00bcd4?logo=instagram&logoColor=black"/></a>
-    <a href="https://www.youtube.com/@techcifer"><img src="https://img.shields.io/badge/YouTube-00bcd4?logo=youtube&logoColor=black"/></a>
-    <a href="https://cifertech.net/"><img src="https://img.shields.io/badge/Website-00bcd4?logo=googlechrome&logoColor=black"/></a>
-    <a href="https://www.patreon.com/cifertech"><img src="https://img.shields.io/badge/Patreon-00bcd4?logo=patreon&logoColor=black"/></a>
-  </p>
+if (attack_running && isDetailView) {
+    // ... send deauth frames at 100ms intervals
+}
 
-</div>
+When you press the right button to select the Deauther menu, only isDetailView is set to true (line 752). The attack_running flag is never set to true at that point.
 
-## 📖 Explore the nRFBox Wiki
+The Fix
 
-Complete project story, tutorials, and feature guides live in the [Wiki](https://github.com/cifertech/nRFBox/wiki).
+Add attack_running = true; to the code block at line 751-755, or ensure deautherSetup() sets it. Here's the exact change:
 
+     if (uiButtonEdge(BTN_PIN_RIGHT, 120) || uiButtonEdge(BUTTON_SELECT_PIN, 120)) {
+-         if (!isDetailView && network_count > 0) {
+-             isDetailView = true;
+-             selectedAp = ap_list[currentIndex];
+-             selectedChannel = ap_list[currentIndex].primary;
+-             drawAttackScreen();
+-         } else if (isDetailView) {
++         if (!isDetailView && network_count > 0) {
++             isDetailView = true;
++             selectedAp = ap_list[currentIndex];
++             selectedChannel = ap_list[currentIndex].primary;
++             attack_running = true;  // <-- ADD THIS
++             drawAttackScreen();
++         } else if (isDetailView) {
 
+Alternative Fix
 
-## ⚡ Web programmer
+If you prefer to keep the logic as-is, ensure deautherSetup() (or wifiscanSetup()) sets attack_running = true initially when the Deauther menu is entered.
 
-Flash nRFBox from Chrome or Edge **[cifertech.github.io/nrfbox](https://cifertech.github.io/nrfbox/)**
+Why It Works
 
-| Board | Hardware | Releases |
-| --- | --- | --- |
-| **nRFBox Classic** | ESP32 + 0.96″ OLED + 3× nRF24 | ≤ **v2.7.2** |
-| **nRFBox C5** | ESP32-C5 + ST7789 TFT + 3× nRF24 | **v2.8.0+** |
-
-<div>&nbsp;</div>
-
-<h2>🛠 Functionality Status and Reliability</h2>
-
-<table>
-  <thead>
-    <tr>
-      <th>Feature</th>
-      <th>Status</th>
-      <th>Reliability</th>
-      <th>Notes</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>Scanner</strong></td>
-      <td>Stable</td>
-      <td>High</td>
-      <td>Scans the 2.4 GHz band for channel activity. Occasional misses in high-interference environments.</td>
-    </tr>
-    <tr>
-      <td><strong>Analyzer</strong></td>
-      <td>Stable</td>
-      <td>High</td>
-      <td>Live spectrum view with peak markers on the display.</td>
-    </tr>
-    <tr>
-      <td><strong>WLAN Jammer</strong></td>
-      <td>Stable</td>
-      <td>High</td>
-      <td>Targeted Wi-Fi channel jamming. Effectiveness varies by range and device.</td>
-    </tr>
-    <tr>
-      <td><strong>Proto Kill</strong></td>
-      <td>Stable</td>
-      <td>Medium</td>
-      <td>Multi-protocol RF mode hop (Wi-Fi, BLE, Zigbee, RC, and more).</td>
-    </tr>
-    <tr>
-      <td><strong>BLE Jammer</strong></td>
-      <td>Stable</td>
-      <td>High</td>
-      <td>Disrupts BLE traffic; results vary across devices.</td>
-    </tr>
-    <tr>
-      <td><strong>BLE Spoofer</strong></td>
-      <td>Stable</td>
-      <td>Low</td>
-      <td>Simulates BLE advertising for testing. Best in controlled setups.</td>
-    </tr>
-    <tr>
-      <td><strong>Sour Apple</strong></td>
-      <td>Stable</td>
-      <td>Low</td>
-      <td>Specialized BLE test mode. Effective only under specific conditions.</td>
-    </tr>
-    <tr>
-      <td><strong>BLE / Wi-Fi Scan</strong></td>
-      <td>Stable</td>
-      <td>High</td>
-      <td>List nearby BLE devices and Wi-Fi networks with RSSI detail.</td>
-    </tr>
-    <tr>
-      <td><strong>Packet Monitor</strong></td>
-      <td>Stable</td>
-      <td>Medium</td>
-      <td>Wi-Fi activity visualization on the TFT.</td>
-    </tr>
-    <tr>
-      <td><strong>Deauth Detect</strong></td>
-      <td>Stable</td>
-      <td>Medium</td>
-      <td>Detect deauthentication frames on networks you own.</td>
-    </tr>
-    <tr>
-      <td><strong>Deauther (Classic)</strong></td>
-      <td>Stable</td>
-      <td>Medium</td>
-      <td>Send deauthentication frames to disrupt client connections.</td>
-    </tr>
-    <tr>
-      <td><strong>Deauther (C5)</strong></td>
-      <td>In progress</td>
-      <td>Low </td>
-      <td>Not working correctly on the ESP32-C5 build yet. Fix in progress.</td>
-    </tr>
-  </tbody>
-</table>
-
-> [!WARNING]
-> **Deauther on ESP32-C5:** the Deauther tool does not work correctly on the C5 / TFT line yet. This is a known issue and a fix is in progress. Classic ESP32 builds are unaffected.
-
-> [!NOTE]
-> - When using **multiple NRF24** modules, power draw can exceed a weak supply. Three modules at once may brown out the board.
-> - **Range**: jammer and related RF tools work best at short range.
-> - **Device variability**: different targets react differently.
-> - Use only on networks and devices you own or have permission to test.
-
-<div>&nbsp;</div>
-
-## :star2: About the Project
-
-nRFBox is an open-source 2.4 GHz wireless toolkit by CiferTech. It combines ESP32 hardware, multiple nRF24 radios, and a handheld UI for scanning, analysis, BLE/Wi-Fi tools, and protocol testing.
-
-**Current mainline (v2.8.0+)** runs on **ESP32-C5** with an **ST7789 240×240 TFT**, shared SPI for display + radios, NeoPixels, and six navigation buttons.
-
-**Classic line (≤ v2.7.2)** uses **ESP32-WROOM-32U** with a **0.96″ OLED**.
-
-<div align="center">
-  <img src="https://github.com/user-attachments/assets/b187823e-feff-4cbb-947b-34c433fa02fc" alt="screenshot" width="Auto" height="Auto" />
-</div>
-
-
-
-
-
-### 🎯 Features
-
-- **Scanner** - 2.4 GHz channel activity history
-- **Analyzer** - Live spectrum bars on the display
-- **WLAN Jammer** - Targeted Wi-Fi channel jamming
-- **Proto Kill** - Multi-protocol RF disruption modes
-- **BLE Jammer / Spoofer / Sour Apple** - BLE test tools
-- **BLE Scan / Wi-Fi Scan** - Nearby device and network lists with RSSI
-- **Packet Monitor** - Wi-Fi traffic visualization
-- **Deauth Detect / Deauther** - Deauthentication detect and test tools
-- **Settings** - Brightness and system options
-
-> More detail: [nRFBox Wiki / Features](https://github.com/cifertech/nRFBox/wiki/Features)
-
-<div>&nbsp;</div>
-
-## :eyes: nRFBox Versions: Then and Now
-
-<table>
-  <tr>
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/b121fe84-c789-409a-85f5-21f6d5854347" alt="nRFBOX V1" style="width: 400px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">nRFBox-v1 based on Arduino</p>
-    </td>
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/bee71205-64b0-4f40-bf15-2675d3468bc1" alt="nRFBOX V2" style="width: 400px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">nRFBox Classic (through v2.7.2)</p>
-    </td>
-    <td style="text-align: center;">
-      <img src="https://github.com/user-attachments/assets/5553873c-7a52-4a0a-8d5c-5c1ddd2e08a4" alt="nRFBOX V3" style="width: 400px; border: 1px solid #ccc; border-radius: 5px;">
-      <p style="font-style: italic; font-size: 14px; margin-top: 5px;">nRFBox C5</p>
-    </td>
-  </tr>
-</table>
-
-
-
-
-
-
-
-
-
-## :warning: License
-
-Distributed under the MIT License. See LICENSE.txt for more information.
-
-
-
-## :handshake: Contact
-
-▶ Support me on Patreon [patreon.com/cifertech](https://www.patreon.com/cifertech)
-
-CiferTech - [@twitter](https://twitter.com/techcifer) - CiferTech@gmali.com
-
-Project Link: [https://github.com/cifertech/nRFBOX](https://github.com/cifertech/nrfbox)
-
-
-
-## :gem: Acknowledgements
-
-**Libraries and projects used in nRFBox:**
- - [Poor Man’s 2.4 GHz Scanner](https://forum.arduino.cc/t/poor-mans-2-4-ghz-scanner/54846)
- - [arduino_oled_menu](https://github.com/upiir/arduino_oled_menu)
- - [nRF24L01-WiFi-Jammer](https://github.com/hugorezende/nRF24L01-WiFi-Jammer)
- - [Universal-RC-system](https://github.com/alexbeliaev/Universal-RC-system/tree/master)
- - [AppleJuice](https://github.com/ECTO-1A/AppleJuice)
- - [ESP32-Sour-Apple](https://github.com/RapierXbox/ESP32-Sour-Apple)
-
-**Community Contributors**: Thanks to everyone who helped improve nRFBox!
+The handleButtons() function at lines 757-764 does toggle attack_running correctly when the right button is pressed while isDetailView is already true (lines 757-764). But on the first press into the Deauther menu (when both flags are false), only isDetailView is set to true — that's where we need to also set attack_running.
